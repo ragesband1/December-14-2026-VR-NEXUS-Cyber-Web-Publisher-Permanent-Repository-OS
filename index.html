@@ -1,0 +1,2457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VR-NEXUS // Cyber Web Publisher & Permanent Repository OS</title>
+  <style>
+    /* ==========================================================================
+       1. CSS VARIABLES & CYBERPUNK AURORA THEME TOKENS
+       ========================================================================== */
+    :root {
+      --bg-void: #04060e;
+      --bg-panel: rgba(10, 15, 32, 0.78);
+      --bg-panel-solid: #0b1021;
+      --bg-card: rgba(16, 24, 50, 0.72);
+      --border-neon: rgba(0, 240, 255, 0.35);
+      --cyan: #00f0ff;
+      --magenta: #ff00aa;
+      --violet: #8b5cf6;
+      --emerald: #00ff9d;
+      --amber: #ffb800;
+      --danger: #ff2a5f;
+      --text-main: #eef6ff;
+      --text-dim: #8da2c0;
+      --aurora-gradient: linear-gradient(125deg, #00f0ff, #8b5cf6, #ff00aa, #00ff9d, #00f0ff);
+      --ease-aurora: cubic-bezier(0.22, 1, 0.36, 1);
+      --font-ui: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      --font-mono: 'Cascadia Code', 'Fira Code', Consolas, Monaco, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      scrollbar-width: thin;
+      scrollbar-color: var(--cyan) rgba(10, 15, 32, 0.8);
+    }
+
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(8, 12, 26, 0.85);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, var(--cyan), var(--magenta));
+      border-radius: 999px;
+    }
+
+    body {
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+      line-height: 1.5;
+    }
+
+    /* ==========================================================================
+       2. INTERACTIVE 3D VR CANVAS & SPATIAL PERSPECTIVE LAYER
+       ========================================================================== */
+    #vr-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: auto;
+    }
+
+    .vr-scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 20%, rgba(0, 240, 255, 0.08), transparent 60%),
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.015) 0px,
+          rgba(255, 255, 255, 0.015) 1px,
+          transparent 1px,
+          transparent 4px
+        );
+    }
+
+    /* VR HUD Reticle & Spatial Mode */
+    body.vr-hud-active .app-shell {
+      perspective: 1400px;
+    }
+    body.vr-hud-active .vr-tilt-panel {
+      transform: rotateX(1.5deg) translateZ(12px);
+      box-shadow: 0 25px 60px rgba(0, 240, 255, 0.16), inset 0 0 24px rgba(139, 92, 246, 0.18);
+    }
+    .vr-hud-overlay {
+      position: fixed;
+      inset: 14px;
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 24px;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0;
+      transition: opacity 0.8s var(--ease-aurora);
+    }
+    body.vr-hud-active .vr-hud-overlay {
+      opacity: 1;
+    }
+    .vr-hud-overlay::before,
+    .vr-hud-overlay::after {
+      content: "VR SPATIAL LINK // 360° REPO MATRIX ACTIVE";
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--cyan);
+      background: rgba(4, 6, 14, 0.85);
+      padding: 2px 12px;
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      border-radius: 999px;
+    }
+    .vr-hud-overlay::before {
+      top: -10px;
+      left: 32px;
+    }
+    .vr-hud-overlay::after {
+      content: "OFFLINE/ONLINE QUANTUM CACHE: LOCKED & READY";
+      bottom: -10px;
+      right: 32px;
+      color: var(--emerald);
+      border-color: rgba(0, 255, 157, 0.4);
+    }
+
+    /* ==========================================================================
+       3. AURORA HOVER & NEON GLOW TRANSITIONS (2s - 4.5s SMOOTH EASE)
+       ========================================================================== */
+    @keyframes auroraShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .aurora-card {
+      position: relative;
+      background: var(--bg-panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-neon);
+      border-radius: 20px;
+      transition:
+        transform 2.6s var(--ease-aurora),
+        box-shadow 3.2s var(--ease-aurora),
+        border-color 2.8s var(--ease-aurora);
+    }
+
+    .aurora-card::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: 21px;
+      padding: 1.5px;
+      background: var(--aurora-gradient);
+      background-size: 300% 300%;
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0.25;
+      pointer-events: none;
+      transition: opacity 3s var(--ease-aurora);
+      animation: auroraShift 9s ease infinite;
+    }
+
+    .aurora-card:hover {
+      border-color: rgba(0, 240, 255, 0.75);
+      box-shadow:
+        0 14px 44px rgba(0, 240, 255, 0.16),
+        0 0 30px rgba(255, 0, 170, 0.12);
+    }
+
+    .aurora-card:hover::before {
+      opacity: 0.9;
+    }
+
+    /* ==========================================================================
+       4. LAYOUT & HEADER COMMAND BAR
+       ========================================================================== */
+    .app-shell {
+      position: relative;
+      z-index: 5;
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+      transition: transform 1.2s var(--ease-aurora);
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 22px;
+      margin-bottom: 20px;
+    }
+
+    .brand-zone {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-orb {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      background: radial-gradient(circle at 30% 30%, #00f0ff, #8b5cf6 60%, #ff00aa);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.5);
+      animation: pulseOrb 4s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulseOrb {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 22px rgba(0, 240, 255, 0.5); }
+      50% { transform: scale(1.06); box-shadow: 0 0 36px rgba(255, 0, 170, 0.7); }
+    }
+
+    .brand-title {
+      font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      background: linear-gradient(90deg, #ffffff, #00f0ff, #ff7ce5);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+    }
+
+    .hud-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-family: var(--font-mono);
+      background: rgba(0, 255, 157, 0.1);
+      border: 1px solid rgba(0, 255, 157, 0.35);
+      color: var(--emerald);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+
+    /* ==========================================================================
+       5. BUTTONS & INTERACTIVE CONTROLS
+       ========================================================================== */
+    .cyber-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      background: rgba(14, 23, 48, 0.85);
+      color: var(--text-main);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.35s var(--ease-aurora);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cyber-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.16);
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+      transform: translateY(-1px);
+    }
+
+    .cyber-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .cyber-btn.active-toggle {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.25), rgba(139, 92, 246, 0.3));
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.35);
+    }
+
+    .cyber-btn-primary {
+      background: linear-gradient(135deg, #00d2ff 0%, #7b2cbf 50%, #ff007f 100%);
+      background-size: 200% 200%;
+      border: none;
+      color: #ffffff;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      padding: 13px 22px;
+      box-shadow: 0 8px 28px rgba(123, 44, 191, 0.45);
+      animation: auroraShift 6s ease infinite;
+    }
+
+    .cyber-btn-primary:hover {
+      box-shadow: 0 10px 35px rgba(0, 240, 255, 0.55);
+      transform: translateY(-2px);
+    }
+
+    .cyber-btn-success {
+      background: rgba(0, 255, 157, 0.14);
+      border-color: rgba(0, 255, 157, 0.5);
+      color: var(--emerald);
+    }
+    .cyber-btn-success:hover {
+      background: rgba(0, 255, 157, 0.25);
+      box-shadow: 0 0 18px rgba(0, 255, 157, 0.35);
+    }
+
+    .cyber-btn-danger {
+      background: rgba(255, 42, 95, 0.14);
+      border-color: rgba(255, 42, 95, 0.5);
+      color: #ff6b8e;
+    }
+    .cyber-btn-danger:hover {
+      background: rgba(255, 42, 95, 0.28);
+      box-shadow: 0 0 18px rgba(255, 42, 95, 0.4);
+      color: #fff;
+    }
+
+    .cyber-btn-amber {
+      background: rgba(255, 184, 0, 0.14);
+      border-color: rgba(255, 184, 0, 0.5);
+      color: var(--amber);
+    }
+    .cyber-btn-amber:hover {
+      background: rgba(255, 184, 0, 0.26);
+      box-shadow: 0 0 18px rgba(255, 184, 0, 0.35);
+    }
+
+    .cyber-btn-locked {
+      background: rgba(255, 42, 95, 0.08);
+      border: 1px dashed rgba(255, 42, 95, 0.45);
+      color: #9e6b7a;
+      cursor: not-allowed;
+    }
+    .cyber-btn-locked:hover {
+      background: rgba(255, 42, 95, 0.16);
+      border-color: var(--danger);
+      color: #ff8fa8;
+      box-shadow: 0 0 14px rgba(255, 42, 95, 0.25);
+      transform: none;
+    }
+
+    /* ==========================================================================
+       6. MAIN GRID: PUBLISHER STUDIO & REPOSITORY ENGINE
+       ========================================================================== */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1.25fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel-pad {
+      padding: 22px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.18);
+    }
+
+    .section-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: #fff;
+    }
+
+    .badge-tag {
+      font-size: 0.7rem;
+      font-family: var(--font-mono);
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(0, 240, 255, 0.14);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      color: var(--cyan);
+    }
+
+    /* Form Controls */
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #b8ccf0;
+      margin-bottom: 6px;
+    }
+
+    .cyber-input,
+    .cyber-textarea,
+    .cyber-select {
+      width: 100%;
+      background: rgba(6, 10, 24, 0.88);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      border-radius: 12px;
+      padding: 11px 14px;
+      color: #fff;
+      font-size: 0.9rem;
+      font-family: var(--font-ui);
+      outline: none;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    .cyber-textarea {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      min-height: 155px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    .cyber-input:focus,
+    .cyber-textarea:focus,
+    .cyber-select:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.25);
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed rgba(0, 240, 255, 0.42);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      background: rgba(0, 240, 255, 0.04);
+      cursor: pointer;
+      transition: all 0.35s var(--ease-aurora);
+    }
+
+    .dropzone:hover,
+    .dropzone.drag-over {
+      border-color: var(--magenta);
+      background: rgba(255, 0, 170, 0.08);
+      box-shadow: inset 0 0 24px rgba(0, 240, 255, 0.16);
+    }
+
+    .asset-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .asset-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(139, 92, 246, 0.2);
+      border: 1px solid rgba(139, 92, 246, 0.5);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.76rem;
+      font-family: var(--font-mono);
+      color: #e9d5ff;
+    }
+
+    .asset-chip button {
+      background: none;
+      border: none;
+      color: #ff7597;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 0.9rem;
+    }
+
+    /* Fast Loading Bar */
+    .publish-loader-wrap {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(4, 8, 20, 0.92);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+    }
+    .publish-loader-wrap.active {
+      display: block;
+    }
+    .loader-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+    .loader-track {
+      width: 100%;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+    .loader-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #00f0ff, #8b5cf6, #ff00aa, #00ff9d);
+      background-size: 200% 100%;
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.8);
+      transition: width 0.08s linear;
+    }
+
+    /* Instant Live Link Banner */
+    .instant-link-box {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(0, 255, 157, 0.12), rgba(0, 240, 255, 0.1));
+      border: 1px solid rgba(0, 255, 157, 0.5);
+    }
+    .instant-link-box.active {
+      display: block;
+    }
+
+    /* ==========================================================================
+       7. RIGHT PANEL: DUAL HISTORIES & PLAYLIST NOTEPAD TABS
+       ========================================================================== */
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 145px;
+      padding: 11px 14px;
+      border-radius: 13px;
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      background: rgba(8, 13, 28, 0.8);
+      color: var(--text-dim);
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.3s var(--ease-aurora);
+    }
+
+    .tab-btn:hover {
+      color: #fff;
+      border-color: var(--cyan);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.22), rgba(139, 92, 246, 0.28));
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.24);
+    }
+
+    .tab-btn.tab-deleted.active {
+      background: linear-gradient(135deg, rgba(255, 42, 95, 0.25), rgba(139, 92, 246, 0.25));
+      border-color: var(--danger);
+      box-shadow: 0 0 20px rgba(255, 42, 95, 0.25);
+    }
+
+    .tab-btn.tab-notepad.active {
+      background: linear-gradient(135deg, rgba(0, 255, 157, 0.22), rgba(0, 240, 255, 0.22));
+      border-color: var(--emerald);
+      box-shadow: 0 0 20px rgba(0, 255, 157, 0.25);
+    }
+
+    .count-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-family: var(--font-mono);
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .tab-pane {
+      display: none;
+    }
+    .tab-pane.active {
+      display: block;
+    }
+
+    /* Repository Cards */
+    .repo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      max-height: 670px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .repo-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 16px;
+      padding: 16px;
+      transition: all 2.4s var(--ease-aurora);
+      position: relative;
+    }
+
+    .repo-card:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 8px 28px rgba(0, 240, 255, 0.18);
+      transform: translateY(-2px);
+    }
+
+    .repo-card.deleted-card {
+      border-color: rgba(255, 42, 95, 0.35);
+      background: rgba(28, 12, 24, 0.74);
+    }
+
+    .repo-card.deleted-card:hover {
+      border-color: var(--danger);
+      box-shadow: 0 8px 28px rgba(255, 42, 95, 0.2);
+    }
+
+    .repo-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .repo-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #fff;
+      word-break: break-word;
+    }
+
+    .repo-stamp {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+    }
+
+    .repo-link-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(4, 7, 18, 0.85);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--cyan);
+      margin-bottom: 11px;
+      word-break: break-all;
+    }
+
+    .repo-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-dim);
+      border: 1px dashed rgba(0, 240, 255, 0.25);
+      border-radius: 16px;
+      font-size: 0.9rem;
+    }
+
+    /* Playlist Notepad */
+    .notepad-area {
+      width: 100%;
+      min-height: 440px;
+      background: rgba(3, 6, 16, 0.94);
+      border: 1px solid rgba(0, 255, 157, 0.4);
+      border-radius: 14px;
+      padding: 16px;
+      color: #a7ffeb;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.6;
+      resize: vertical;
+      outline: none;
+    }
+
+    /* ==========================================================================
+       8. CUSTOM DIALOG BOXES & FULLSCREEN LIVE VIEWER MODAL
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 4, 12, 0.84);
+      backdrop-filter: blur(10px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeInModal 0.25s ease;
+    }
+
+    @keyframes fadeInModal {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .dialog-box {
+      width: 100%;
+      max-width: 500px;
+      background: #0b1126;
+      border: 1px solid var(--cyan);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 0 50px rgba(0, 240, 255, 0.28);
+      position: relative;
+    }
+
+    .dialog-box.danger-dialog {
+      border-color: var(--danger);
+      box-shadow: 0 0 50px rgba(255, 42, 95, 0.3);
+    }
+
+    .dialog-box.success-dialog {
+      border-color: var(--emerald);
+      box-shadow: 0 0 50px rgba(0, 255, 157, 0.3);
+    }
+
+    .dialog-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dialog-body {
+      font-size: 0.9rem;
+      color: #cfe0ff;
+      margin-bottom: 18px;
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Live Preview Modal */
+    .viewer-box {
+      width: 100%;
+      max-width: 1220px;
+      height: 88vh;
+      background: #080d1e;
+      border: 1px solid var(--cyan);
+      border-radius: 22px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 0 60px rgba(0, 240, 255, 0.35);
+    }
+
+    .viewer-header {
+      padding: 12px 18px;
+      background: rgba(12, 19, 42, 0.95);
+      border-bottom: 1px solid rgba(0, 240, 255, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .viewer-frame {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #ffffff;
+    }
+
+    /* Toast Notification */
+    .toast-stack {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 360px;
+    }
+
+    .toast-item {
+      background: rgba(10, 16, 36, 0.95);
+      border-left: 4px solid var(--cyan);
+      border-top: 1px solid rgba(0, 240, 255, 0.3);
+      border-right: 1px solid rgba(0, 240, 255, 0.3);
+      border-bottom: 1px solid rgba(0, 240, 255, 0.3);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 0.84rem;
+      color: #fff;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      animation: slideToast 0.3s ease;
+    }
+
+    @keyframes slideToast {
+      from { transform: translateX(30px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Interactive 3D VR Spatial Canvas -->
+  <canvas id="vr-canvas"></canvas>
+  <div class="vr-scanlines"></div>
+  <div class="vr-hud-overlay"></div>
+
+  <div class="app-shell">
+    <!-- TOP COMMAND BAR -->
+    <header class="top-bar aurora-card vr-tilt-panel">
+      <div class="brand-zone">
+        <div class="brand-orb" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2">
+            <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">VR-NEXUS // HYPER-REPO PUBLISHER</h1>
+          <div class="brand-sub" id="realtime-clock">SYNCING REALTIME QUANTUM CLOCK...</div>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <span class="status-pill" id="network-status-pill">
+          <span class="status-dot"></span>
+          <span id="network-status-text">OFFLINE + ONLINE READY</span>
+        </span>
+
+        <button type="button" class="cyber-btn active-toggle" id="btn-toggle-vr" title="Toggle 3D VR Perspective HUD">
+          🥽 VR HUD: ON
+        </button>
+
+        <button type="button" class="cyber-btn active-toggle" id="btn-toggle-voice" title="Toggle AI Voice Synthesis">
+          🗣️ AI VOICE: ON
+        </button>
+
+        <button type="button" class="cyber-btn active-toggle" id="btn-toggle-sfx" title="Toggle Cyber UI Sound Effects">
+          🔊 SFX: ON
+        </button>
+
+        <button type="button" class="cyber-btn" id="btn-toggle-music" title="Toggle Ambient Cyberpunk Synth Music">
+          🎵 CYBER MUSIC: OFF
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN DUAL WORKSPACE -->
+    <main class="main-grid">
+      <!-- LEFT: INSTANT WEBSITE & MULTI-ASSET PUBLISHER -->
+      <section class="aurora-card vr-tilt-panel panel-pad">
+        <div class="section-header">
+          <h2 class="section-title">
+            <span>🚀</span> Instant Web & Asset Publisher
+          </h2>
+          <span class="badge-tag">NO PASSWORD TO PUBLISH</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="site-title">
+            <span>Website / Project Title *</span>
+            <span style="color: var(--emerald); font-family: var(--font-mono); font-size: 0.74rem;">REQUIRED</span>
+          </label>
+          <input
+            type="text"
+            id="site-title"
+            class="cyber-input"
+            placeholder="Halimbawa: My Portfolio 3D, Cyber Game, Photo & Video Hub..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="site-slug">
+            <span>Custom Link Slug (Optional — Auto-generated if empty)</span>
+          </label>
+          <input
+            type="text"
+            id="site-slug"
+            class="cyber-input"
+            placeholder="halimbawa: my-awesome-website"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <span>Upload Photos, Videos, HTML, CSS, JS, or Any Files</span>
+            <span style="color: var(--cyan); font-family: var(--font-mono); font-size: 0.74rem;">UNLIMITED LOCAL DB</span>
+          </label>
+          <div class="dropzone" id="file-dropzone">
+            <input type="file" id="file-input" multiple style="display: none;" />
+            <div style="font-size: 1.5rem; margin-bottom: 4px;">📂✨</div>
+            <div style="font-weight: 700; color: #fff; font-size: 0.9rem;">
+              I-click o i-drag dito ang kahit anong files (Photos, Videos, HTML, Codes)
+            </div>
+            <div style="font-size: 0.76rem; color: var(--text-dim); margin-top: 3px;">
+              Awtomatikong bubuuin bilang live interactive website kahit offline o online
+            </div>
+          </div>
+          <div class="asset-chip-list" id="uploaded-assets-list"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="site-code">
+            <span>HTML / CSS / JS Source Code (Optional kung may uploaded files na)</span>
+            <button type="button" id="btn-insert-template" class="cyber-btn" style="padding: 4px 10px; font-size: 0.73rem;">
+              ⚡ Load Starter VR Template
+            </button>
+          </label>
+          <textarea
+            id="site-code"
+            class="cyber-textarea"
+            placeholder="<!DOCTYPE html>&#10;<html>&#10;  <body>&#10;    <h1>Hello World! Published via VR-NEXUS</h1>&#10;  </body>&#10;</html>"
+          ></textarea>
+        </div>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button type="button" id="btn-publish" class="cyber-btn cyber-btn-primary" style="flex: 1;">
+            ⚡ PUBLISH WEBSITE NOW (INSTANT LINK)
+          </button>
+          <button type="button" id="btn-clear-form" class="cyber-btn" title="Clear current inputs">
+            🧹 Clear
+          </button>
+        </div>
+
+        <!-- Mabilisang Loading Bar -->
+        <div class="publish-loader-wrap" id="publish-loader">
+          <div class="loader-meta">
+            <span id="loader-status-text">INITIALIZING QUANTUM DEPLOY...</span>
+            <span id="loader-percent">0%</span>
+          </div>
+          <div class="loader-track">
+            <div class="loader-fill" id="loader-fill"></div>
+          </div>
+        </div>
+
+        <!-- Instant Link Access Result -->
+        <div class="instant-link-box" id="instant-link-box">
+          <div style="font-size: 0.76rem; font-family: var(--font-mono); color: var(--emerald); margin-bottom: 6px; font-weight: 700;">
+            ✅ LIVE LINK ACCESS GENERATED & PERMANENTLY LOCALLY SAVED:
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <code id="instant-link-url" style="flex: 1; background: rgba(0,0,0,0.55); padding: 8px 10px; border-radius: 8px; color: #fff; font-size: 0.8rem; word-break: break-all;"></code>
+            <button type="button" id="btn-instant-open" class="cyber-btn cyber-btn-success" style="padding: 8px 12px;">
+              🌐 Open Live Site
+            </button>
+            <button type="button" id="btn-instant-copy" class="cyber-btn" style="padding: 8px 12px;">
+              📋 Copy Link
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: SAVED HISTORY, PERMANENT DELETE HISTORY & PLAYLIST NOTEPAD -->
+      <section class="aurora-card vr-tilt-panel panel-pad">
+        <div class="nav-tabs">
+          <button type="button" class="tab-btn active" data-tab="saved">
+            <span>💾 Saved History</span>
+            <span class="count-pill" id="count-saved">0</span>
+          </button>
+          <button type="button" class="tab-btn tab-deleted" data-tab="deleted">
+            <span>🛡️ Delete History</span>
+            <span class="count-pill" id="count-deleted">0</span>
+          </button>
+          <button type="button" class="tab-btn tab-notepad" data-tab="notepad">
+            <span>📒 Playlist Notepad</span>
+            <span class="count-pill" id="count-total-links">0</span>
+          </button>
+        </div>
+
+        <!-- Search Filter -->
+        <div class="form-group" id="search-bar-wrap">
+          <input
+            type="text"
+            id="repo-search"
+            class="cyber-input"
+            placeholder="🔍 Maghanap sa Repository History (Title, Link Slug, Timestamp)..."
+          />
+        </div>
+
+        <!-- TAB 1: SAVED HISTORY (MATIC PUBLISHED, NO PASSWORD TO VIEW/LOAD) -->
+        <div class="tab-pane active" id="pane-saved">
+          <div style="font-size: 0.78rem; color: var(--emerald); font-family: var(--font-mono); margin-bottom: 10px;">
+            ● MATIC PUBLISHED • DIRECT VIEW / LOAD ENABLED • PASSWORD REQUIRED ONLY TO DELETE
+          </div>
+          <div class="repo-list" id="saved-history-list"></div>
+        </div>
+
+        <!-- TAB 2: DELETE HISTORY (PERMANENT ARCHIVE, VIEW/LOAD LOCKED, RETRIEVE NEEDS PASSWORD) -->
+        <div class="tab-pane" id="pane-deleted">
+          <div style="font-size: 0.78rem; color: #ff85a2; font-family: var(--font-mono); margin-bottom: 10px;">
+            🔒 PERMANENT DELETE ARCHIVE (CANNOT BE ERASED) • VIEW/LOAD LOCKED • RETRIEVE REQUIRES PASSWORD
+          </div>
+          <div class="repo-list" id="deleted-history-list"></div>
+        </div>
+
+        <!-- TAB 3: PLAYLIST NOTEPAD (ALL SEPARATED LINKS FROM ALL HISTORIES) -->
+        <div class="tab-pane" id="pane-notepad">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+            <span style="font-size: 0.78rem; color: var(--emerald); font-family: var(--font-mono);">
+              📒 ALL HISTORIES SEPARATED LINKS MASTER PLAYLIST
+            </span>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" id="btn-copy-notepad" class="cyber-btn cyber-btn-success" style="padding: 7px 12px; font-size: 0.78rem;">
+                📋 Copy All Links
+              </button>
+              <button type="button" id="btn-download-notepad" class="cyber-btn" style="padding: 7px 12px; font-size: 0.78rem;">
+                ⬇️ Download .TXT
+              </button>
+            </div>
+          </div>
+          <textarea id="playlist-notepad-text" class="notepad-area" readonly></textarea>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==========================================================================
+       CUSTOM DIALOG BOXES (PUBLISH CONFIRMATION, PASSWORD GATE, LOCKED WARNING)
+       ========================================================================== -->
+  <!-- 1. Publish Confirmation Dialog -->
+  <div class="modal-backdrop" id="modal-publish-confirm">
+    <div class="dialog-box success-dialog">
+      <div class="dialog-title" style="color: var(--emerald);">
+        <span>✅</span> PERMANENTLY LOCALLY SAVED
+      </div>
+      <div class="dialog-body" id="publish-confirm-body"></div>
+      <div class="dialog-actions">
+        <button type="button" class="cyber-btn cyber-btn-success" id="btn-confirm-preview">
+          🌐 View / Load Website Now
+        </button>
+        <button type="button" class="cyber-btn" id="btn-close-publish-modal">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Password Security Dialog (For Delete & Recycle/Retrieve) -->
+  <div class="modal-backdrop" id="modal-password">
+    <div class="dialog-box danger-dialog" id="password-dialog-card">
+      <div class="dialog-title" id="pwd-dialog-title">
+        <span>🔐</span> SECURITY AUTHORIZATION REQUIRED
+      </div>
+      <div class="dialog-body">
+        <p id="pwd-dialog-desc" style="margin-bottom: 12px;"></p>
+        <input
+          type="password"
+          id="pwd-input"
+          class="cyber-input"
+          placeholder="Enter authorization password..."
+          autocomplete="off"
+        />
+        <div id="pwd-error-msg" style="color: var(--danger); font-size: 0.8rem; font-family: var(--font-mono); margin-top: 8px; min-height: 18px;"></div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="cyber-btn" id="btn-pwd-cancel">Cancel</button>
+        <button type="button" class="cyber-btn cyber-btn-primary" id="btn-pwd-submit" style="padding: 10px 18px;">
+          Verify & Execute
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Locked View Warning Dialog -->
+  <div class="modal-backdrop" id="modal-locked-warning">
+    <div class="dialog-box danger-dialog">
+      <div class="dialog-title" style="color: var(--danger);">
+        <span>🔒</span> VIEW / LOAD ACCESS LOCKED
+      </div>
+      <div class="dialog-body" id="locked-warning-body">
+        Ang repository na ito ay nasa <strong>Delete History</strong> kaya naka-lock ang View / Load nito. I-click muna ang <strong>Recycle / Retrieve</strong> at ilagay ang tamang password upang maibalik sa <strong>Saved History</strong> at mabuksan muli.
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="cyber-btn cyber-btn-amber" id="btn-locked-retrieve-now">
+          ♻️ Retrieve Now
+        </button>
+        <button type="button" class="cyber-btn" id="btn-close-locked-modal">
+          Understood
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Fullscreen Live Website / Media Viewer -->
+  <div class="modal-backdrop" id="modal-live-viewer">
+    <div class="viewer-box">
+      <div class="viewer-header">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <span class="badge-tag" style="background: rgba(0,255,157,0.18); color: var(--emerald); border-color: var(--emerald);">LIVE RENDER</span>
+          <strong id="viewer-title" style="color: #fff; font-size: 0.95rem;">Website Preview</strong>
+          <code id="viewer-url-display" style="font-size: 0.76rem; color: var(--cyan);"></code>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="cyber-btn cyber-btn-success" id="btn-viewer-newtab" style="padding: 7px 12px; font-size: 0.78rem;">
+            ↗ Open in Browser Tab
+          </button>
+          <button type="button" class="cyber-btn cyber-btn-danger" id="btn-close-viewer" style="padding: 7px 12px; font-size: 0.78rem;">
+            ✕ Close Viewer
+          </button>
+        </div>
+      </div>
+      <iframe id="viewer-iframe" class="viewer-frame" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups"></iframe>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toast-stack"></div>
+
+  <script>
+    /* ==========================================================================
+       VR-NEXUS // CORE SYSTEM ARCHITECTURE
+       - IndexedDB + localStorage Dual-Layer Offline Persistence
+       - Web Audio API Cyber Synth Music & Tactile SFX Engine
+       - Web Speech API AI Voice Announcer
+       - Interactive 3D VR Spatial Particle & Repo Cube Field
+       ========================================================================== */
+
+    const SECURITY_KEY = "codegeas";
+    const STORAGE_META_KEY = "vr_nexus_repos_meta_v1";
+    const DB_NAME = "VRNexusPermanentDB";
+    const DB_STORE = "repoPayloads";
+
+    // Application State
+    const state = {
+      repos: [], // { id, title, slug, link, status: 'saved'|'deleted', createdAt, deletedAt, restoredAt, assetSummary, assetCount }
+      pendingFiles: [], // { name, type, size, dataUrl }
+      vrHud: true,
+      aiVoice: true,
+      sfx: true,
+      music: false,
+      activeTab: "saved",
+      searchQuery: "",
+      currentAuthAction: null, // { type: 'delete' | 'retrieve', repoId }
+      lastPublishedId: null,
+      currentViewerBlobUrl: null,
+      lockedTargetId: null
+    };
+
+    /* ==========================================================================
+       1. REALTIME CLOCK & NETWORK STATUS MONITOR
+       ========================================================================== */
+    function getRealtimeStamp() {
+      const now = new Date();
+      const datePart = now.toLocaleDateString("en-PH", {
+        year: "numeric",
+        month: "short",
+        day: "2-digit",
+        weekday: "short"
+      });
+      const timePart = now.toLocaleTimeString("en-PH", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+      });
+      return `${datePart} • ${timePart}`;
+    }
+
+    function updateClockAndNetwork() {
+      const clockEl = document.getElementById("realtime-clock");
+      if (clockEl) {
+        clockEl.textContent = `REALTIME STAMP: ${getRealtimeStamp()}`;
+      }
+      const netText = document.getElementById("network-status-text");
+      if (netText) {
+        netText.textContent = navigator.onLine
+          ? "ONLINE + OFFLINE CACHE ACTIVE"
+          : "OFFLINE MODE (100% LOCAL ACCESS READY)";
+      }
+    }
+    setInterval(updateClockAndNetwork, 1000);
+    window.addEventListener("online", updateClockAndNetwork);
+    window.addEventListener("offline", updateClockAndNetwork);
+
+    /* ==========================================================================
+       2. WEB AUDIO API: CYBERPUNK SOUND EFFECTS & SYNTH AMBIENT MUSIC
+       ========================================================================== */
+    class CyberAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.musicTimer = null;
+        this.step = 0;
+      }
+
+      ensureCtx() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, type = "sine", duration = 0.14, gainVal = 0.12, delay = 0) {
+        if (!state.sfx) return;
+        try {
+          this.ensureCtx();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {}
+      }
+
+      click() {
+        this.playTone(720, "triangle", 0.08, 0.09, 0);
+        this.playTone(1080, "sine", 0.07, 0.06, 0.03);
+      }
+
+      upload() {
+        this.playTone(440, "sine", 0.12, 0.1, 0);
+        this.playTone(660, "triangle", 0.14, 0.1, 0.06);
+        this.playTone(880, "sine", 0.18, 0.1, 0.12);
+      }
+
+      publishSuccess() {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+        notes.forEach((n, idx) => {
+          this.playTone(n, "triangle", 0.28, 0.13, idx * 0.075);
+        });
+      }
+
+      accessGranted() {
+        this.playTone(587.33, "sine", 0.16, 0.13, 0);
+        this.playTone(880, "triangle", 0.26, 0.14, 0.09);
+      }
+
+      accessDenied() {
+        this.playTone(180, "sawtooth", 0.22, 0.16, 0);
+        this.playTone(135, "sawtooth", 0.3, 0.18, 0.14);
+      }
+
+      toggleMusic(enable) {
+        if (enable) {
+          this.ensureCtx();
+          if (this.musicTimer) clearInterval(this.musicTimer);
+          const bassSeq = [110, 110, 130.81, 146.83, 98, 98, 130.81, 164.81];
+          const arpSeq = [440, 523.25, 659.25, 783.99, 659.25, 523.25, 587.33, 698.46];
+          this.musicTimer = setInterval(() => {
+            if (!state.music || !this.ctx) return;
+            try {
+              const now = this.ctx.currentTime;
+              // Warm Cyber Bass Pulse
+              const oscB = this.ctx.createOscillator();
+              const gainB = this.ctx.createGain();
+              oscB.type = "triangle";
+              oscB.frequency.setValueAtTime(bassSeq[this.step % bassSeq.length], now);
+              gainB.gain.setValueAtTime(0.001, now);
+              gainB.gain.exponentialRampToValueAtTime(0.055, now + 0.03);
+              gainB.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+              oscB.connect(gainB);
+              gainB.connect(this.ctx.destination);
+              oscB.start(now);
+              oscB.stop(now + 0.38);
+
+              // Ethereal VR Synth Arp
+              const oscA = this.ctx.createOscillator();
+              const gainA = this.ctx.createGain();
+              oscA.type = "sine";
+              oscA.frequency.setValueAtTime(arpSeq[this.step % arpSeq.length], now);
+              gainA.gain.setValueAtTime(0.001, now);
+              gainA.gain.exponentialRampToValueAtTime(0.028, now + 0.04);
+              gainA.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+              oscA.connect(gainA);
+              gainA.connect(this.ctx.destination);
+              oscA.start(now);
+              oscA.stop(now + 0.34);
+
+              this.step++;
+            } catch (e) {}
+          }, 380);
+        } else {
+          if (this.musicTimer) {
+            clearInterval(this.musicTimer);
+            this.musicTimer = null;
+          }
+        }
+      }
+    }
+
+    const audioFX = new CyberAudioEngine();
+
+    /* ==========================================================================
+       3. AI VOICE SYNTHESIZER (WEB SPEECH API)
+       ========================================================================== */
+    function speakAI(message) {
+      if (!state.aiVoice || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(message);
+        const voices = window.speechSynthesis.getVoices();
+        const preferred =
+          voices.find((v) => /zira|google us english|samantha|aria|jenny|female/i.test(v.name)) ||
+          voices.find((v) => /en/i.test(v.lang)) ||
+          voices[0];
+        if (preferred) utter.voice = preferred;
+        utter.rate = 1.04;
+        utter.pitch = 1.08;
+        utter.volume = 0.95;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    /* ==========================================================================
+       4. INDEXEDDB + LOCALSTORAGE PERMANENT STORAGE ENGINE
+       ========================================================================== */
+    function openRepoDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(DB_STORE)) {
+            db.createObjectStore(DB_STORE, { keyPath: "id" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function savePayloadToDB(id, payloadObj) {
+      try {
+        const db = await openRepoDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(DB_STORE, "readwrite");
+          tx.objectStore(DB_STORE).put({ id, ...payloadObj });
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (err) {
+        // Fallback to localStorage if IndexedDB blocked
+        localStorage.setItem("vr_payload_" + id, JSON.stringify(payloadObj));
+        return true;
+      }
+    }
+
+    async function getPayloadFromDB(id) {
+      try {
+        const db = await openRepoDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(DB_STORE, "readonly");
+          const req = tx.objectStore(DB_STORE).get(id);
+          req.onsuccess = () => {
+            if (req.result) resolve(req.result);
+            else {
+              const fallback = localStorage.getItem("vr_payload_" + id);
+              resolve(fallback ? JSON.parse(fallback) : null);
+            }
+          };
+          req.onerror = () => {
+            const fallback = localStorage.getItem("vr_payload_" + id);
+            resolve(fallback ? JSON.parse(fallback) : null);
+          };
+        });
+      } catch (err) {
+        const fallback = localStorage.getItem("vr_payload_" + id);
+        return fallback ? JSON.parse(fallback) : null;
+      }
+    }
+
+    function persistRepoMetadata() {
+      localStorage.setItem(STORAGE_META_KEY, JSON.stringify(state.repos));
+      updatePlaylistNotepad();
+      renderRepositories();
+    }
+
+    function loadRepoMetadata() {
+      try {
+        const raw = localStorage.getItem(STORAGE_META_KEY);
+        state.repos = raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        state.repos = [];
+      }
+    }
+
+    /* ==========================================================================
+       5. HTML WEBSITE COMPOSER (COMBINES CODE + PHOTOS + VIDEOS + FILES)
+       ========================================================================== */
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function buildExecutableWebsiteHTML(repoMeta, payload) {
+      const code = (payload && payload.code ? payload.code : "").trim();
+      const files = (payload && Array.isArray(payload.files) ? payload.files : []);
+
+      // If user uploaded an index.html or raw HTML code with no extra media, or wants combined output:
+      const htmlFile = files.find((f) => /\.html?$/i.test(f.name) || f.type === "text/html");
+
+      // Build media gallery section if user uploaded photos, videos, or code files
+      let mediaCardsHTML = "";
+      files.forEach((file) => {
+        if (file.type.startsWith("image/")) {
+          mediaCardsHTML += `
+            <div class="vr-media-card">
+              <div class="vr-media-label">🖼️ PHOTO: ${escapeHTML(file.name)}</div>
+              <img src="${file.dataUrl}" alt="${escapeHTML(file.name)}" />
+            </div>`;
+        } else if (file.type.startsWith("video/")) {
+          mediaCardsHTML += `
+            <div class="vr-media-card">
+              <div class="vr-media-label">🎬 VIDEO: ${escapeHTML(file.name)}</div>
+              <video controls playsinline src="${file.dataUrl}"></video>
+            </div>`;
+        } else if (file.type.startsWith("audio/")) {
+          mediaCardsHTML += `
+            <div class="vr-media-card">
+              <div class="vr-media-label">🎵 AUDIO: ${escapeHTML(file.name)}</div>
+              <audio controls src="${file.dataUrl}" style="width:100%;"></audio>
+            </div>`;
+        } else {
+          mediaCardsHTML += `
+            <div class="vr-media-card">
+              <div class="vr-media-label">📄 FILE ASSET: ${escapeHTML(file.name)} (${Math.round(file.size / 1024)} KB)</div>
+              <a class="vr-dl-btn" href="${file.dataUrl}" download="${escapeHTML(file.name)}">⬇️ Download ${escapeHTML(file.name)}</a>
+            </div>`;
+        }
+      });
+
+      // Case A: User wrote full HTML code
+      if (code.length > 0) {
+        if (mediaCardsHTML.length === 0) {
+          return code;
+        }
+        // Inject uploaded photos/videos cleanly at the bottom of their custom HTML page
+        const galleryInjection = `
+          <section style="font-family:system-ui,sans-serif;background:#070b19;color:#eef6ff;padding:28px;margin-top:24px;border-top:2px solid #00f0ff;">
+            <h2 style="color:#00f0ff;margin-bottom:14px;">📦 Attached Repository Media & Assets (${files.length})</h2>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;">
+              ${mediaCardsHTML}
+            </div>
+          </section>
+          <style>
+            .vr-media-card{background:#0f172a;border:1px solid rgba(0,240,255,.35);border-radius:14px;padding:12px;}
+            .vr-media-label{font-size:12px;color:#00f0ff;margin-bottom:8px;font-family:monospace;}
+            .vr-media-card img,.vr-media-card video{width:100%;border-radius:10px;max-height:420px;object-fit:contain;background:#000;}
+            .vr-dl-btn{display:inline-block;padding:8px 14px;background:#00f0ff;color:#04060e;border-radius:8px;text-decoration:none;font-weight:700;font-size:13px;}
+          </style>
+        `;
+        if (/<\/body>/i.test(code)) {
+          return code.replace(/<\/body>/i, galleryInjection + "\n</body>");
+        }
+        return code + galleryInjection;
+      }
+
+      // Case B: User uploaded an HTML file directly without typing in textarea
+      if (htmlFile && files.length === 1) {
+        try {
+          const base64Part = htmlFile.dataUrl.split(",")[1];
+          return decodeURIComponent(escape(atob(base64Part)));
+        } catch (e) {}
+      }
+
+      // Case C: Auto-generate a sleek Neon Cyberpunk Showcase Website for their uploaded Photos, Videos & Files
+      return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHTML(repoMeta.title)} // VR-NEXUS Published Site</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: radial-gradient(circle at top, #0f1c3f, #04060e 70%);
+      color: #f0f7ff;
+      min-height: 100vh;
+      padding: 32px 20px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    .hero {
+      background: rgba(12, 20, 44, 0.85);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      border-radius: 20px;
+      padding: 26px;
+      box-shadow: 0 0 36px rgba(0, 240, 255, 0.18);
+      margin-bottom: 24px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(0, 255, 157, 0.15);
+      border: 1px solid #00ff9d;
+      color: #00ff9d;
+      font-family: monospace;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.5rem, 3vw, 2.3rem);
+      background: linear-gradient(90deg, #fff, #00f0ff, #ff00aa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .meta { font-family: monospace; font-size: 13px; color: #94a3b8; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    .vr-media-card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+    }
+    .vr-media-label {
+      font-family: monospace;
+      font-size: 12px;
+      color: #00f0ff;
+      margin-bottom: 10px;
+      word-break: break-all;
+    }
+    .vr-media-card img, .vr-media-card video {
+      width: 100%;
+      border-radius: 12px;
+      max-height: 460px;
+      object-fit: contain;
+      background: #000;
+      display: block;
+    }
+    .vr-dl-btn {
+      display: inline-block;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: linear-gradient(90deg, #00f0ff, #8b5cf6);
+      color: #fff;
+      font-weight: 700;
+      text-decoration: none;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <div class="badge">● PUBLISHED VIA VR-NEXUS // OFFLINE & ONLINE READY</div>
+      <h1>${escapeHTML(repoMeta.title)}</h1>
+      <div class="meta">LINK: ${escapeHTML(repoMeta.link)} | SAVED STAMP: ${escapeHTML(repoMeta.createdAt)}</div>
+    </div>
+    <div class="grid">
+      ${mediaCardsHTML || "<p>Published repository active and ready.</p>"}
+    </div>
+  </div>
+</body>
+</html>`;
+    }
+
+    /* ==========================================================================
+       6. UI HELPERS: TOASTS, CLIPBOARD & DIALOG CONTROLLERS
+       ========================================================================== */
+    function showToast(msg, color = "var(--cyan)") {
+      const stack = document.getElementById("toast-stack");
+      const item = document.createElement("div");
+      item.className = "toast-item";
+      item.style.borderLeftColor = color;
+      item.textContent = msg;
+      stack.appendChild(item);
+      setTimeout(() => {
+        item.style.opacity = "0";
+        item.style.transform = "translateX(20px)";
+        item.style.transition = "all 0.3s ease";
+        setTimeout(() => item.remove(), 320);
+      }, 3600);
+    }
+
+    function copyTextToClipboard(text, successLabel = "Link copied to clipboard!") {
+      const temp = document.createElement("textarea");
+      temp.value = text;
+      temp.style.position = "fixed";
+      temp.style.opacity = "0";
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand("copy");
+        audioFX.click();
+        showToast("📋 " + successLabel, "var(--emerald)");
+      } catch (e) {
+        showToast("Unable to copy automatically.", "var(--danger)");
+      }
+      document.body.removeChild(temp);
+    }
+
+    /* ==========================================================================
+       7. FILE UPLOAD HANDLER (PHOTOS, VIDEOS, HTML, CODES)
+       ========================================================================== */
+    const fileInput = document.getElementById("file-input");
+    const dropzone = document.getElementById("file-dropzone");
+    const uploadedAssetsList = document.getElementById("uploaded-assets-list");
+
+    function renderPendingAssets() {
+      uploadedAssetsList.innerHTML = "";
+      state.pendingFiles.forEach((f, idx) => {
+        const chip = document.createElement("div");
+        chip.className = "asset-chip";
+        const sizeKB = Math.max(1, Math.round(f.size / 1024));
+        chip.innerHTML = `
+          <span>📎 ${escapeHTML(f.name)} (${sizeKB} KB)</span>
+          <button type="button" title="Remove file" data-idx="${idx}">✕</button>
+        `;
+        chip.querySelector("button").addEventListener("click", () => {
+          state.pendingFiles.splice(idx, 1);
+          audioFX.click();
+          renderPendingAssets();
+        });
+        uploadedAssetsList.appendChild(chip);
+      });
+    }
+
+    function handleSelectedFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      audioFX.upload();
+
+      files.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          state.pendingFiles.push({
+            name: file.name,
+            type: file.type || "application/octet-stream",
+            size: file.size,
+            dataUrl: ev.target.result
+          });
+          renderPendingAssets();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      showToast(`📂 Loaded ${files.length} asset(s) into staging matrix.`, "var(--cyan)");
+    }
+
+    dropzone.addEventListener("click", () => {
+      audioFX.click();
+      fileInput.click();
+    });
+    fileInput.addEventListener("change", (e) => {
+      handleSelectedFiles(e.target.files);
+      fileInput.value = "";
+    });
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("drag-over");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag-over"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("drag-over");
+      handleSelectedFiles(e.dataTransfer.files);
+    });
+
+    /* ==========================================================================
+       8. FAST PUBLISHING ENGINE (NO PASSWORD NEEDED, INSTANT LINK & DIALOG)
+       ========================================================================== */
+    function slugify(text) {
+      return text
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "site-" + Date.now();
+    }
+
+    document.getElementById("btn-insert-template").addEventListener("click", () => {
+      audioFX.click();
+      const titleVal = document.getElementById("site-title").value.trim() || "VR-NEXUS Cyber Site";
+      document.getElementById("site-code").value = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHTML(titleVal)}</title>
+  <style>
+    body {
+      margin: 0; height: 100vh; display: grid; place-items: center;
+      background: radial-gradient(circle, #101d42, #03050c);
+      color: #fff; font-family: system-ui, sans-serif; text-align: center;
+    }
+    .card {
+      padding: 40px; border-radius: 24px;
+      border: 1px solid #00f0ff;
+      box-shadow: 0 0 40px rgba(0,240,255,0.3);
+      background: rgba(10,16,36,0.85);
+    }
+    h1 { color: #00f0ff; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🚀 ${escapeHTML(titleVal)}</h1>
+    <p>Live & Published via VR-NEXUS Quantum Repository OS (Offline & Online Ready).</p>
+  </div>
+</body>
+</html>`;
+      showToast("⚡ Starter VR HTML template inserted!", "var(--cyan)");
+    });
+
+    document.getElementById("btn-clear-form").addEventListener("click", () => {
+      audioFX.click();
+      document.getElementById("site-title").value = "";
+      document.getElementById("site-slug").value = "";
+      document.getElementById("site-code").value = "";
+      state.pendingFiles = [];
+      renderPendingAssets();
+      document.getElementById("instant-link-box").classList.remove("active");
+    });
+
+    document.getElementById("btn-publish").addEventListener("click", async () => {
+      const titleInput = document.getElementById("site-title");
+      const slugInput = document.getElementById("site-slug");
+      const codeInput = document.getElementById("site-code");
+
+      const title = titleInput.value.trim();
+      const rawCode = codeInput.value.trim();
+
+      if (!title) {
+        audioFX.accessDenied();
+        speakAI("Warning. Please enter a website title before publishing.");
+        showToast("⚠️ Kailangan ng Website Title bago mag-publish!", "var(--danger)");
+        titleInput.focus();
+        return;
+      }
+
+      if (!rawCode && state.pendingFiles.length === 0) {
+        audioFX.accessDenied();
+        speakAI("Please upload at least one photo, video, file, or enter HTML code.");
+        showToast("⚠️ Mag-upload ng photo, video, file, o maglagay ng HTML code.", "var(--danger)");
+        return;
+      }
+
+      // Start Fast Loading Bar Animation
+      const loaderWrap = document.getElementById("publish-loader");
+      const loaderFill = document.getElementById("loader-fill");
+      const loaderPercent = document.getElementById("loader-percent");
+      const loaderStatus = document.getElementById("loader-status-text");
+
+      loaderWrap.classList.add("active");
+      loaderFill.style.width = "0%";
+      audioFX.click();
+
+      const stages = [
+        { pct: 25, text: "PACKAGING ASSETS & QUANTUM HASH..." },
+        { pct: 58, text: "WRITING TO PERMANENT LOCAL DATABASE..." },
+        { pct: 86, text: "GENERATING OFFLINE + ONLINE LIVE LINK..." },
+        { pct: 100, text: "PUBLISHED & PERMANENTLY LOCKED IN SAVED HISTORY!" }
+      ];
+
+      for (const st of stages) {
+        await new Promise((r) => setTimeout(r, 110));
+        loaderFill.style.width = st.pct + "%";
+        loaderPercent.textContent = st.pct + "%";
+        loaderStatus.textContent = st.text;
+        audioFX.playTone(400 + st.pct * 6, "sine", 0.06, 0.06, 0);
+      }
+
+      const id = "repo_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      const baseSlug = slugify(slugInput.value.trim() || title);
+      const uniqueSlug = `${baseSlug}-${id.slice(-4)}`;
+      const liveLink = `https://vr-nexus.local/published/${uniqueSlug}`;
+      const stamp = getRealtimeStamp();
+
+      const assetSummary = [
+        rawCode ? "HTML/Code" : null,
+        state.pendingFiles.length ? `${state.pendingFiles.length} File(s)` : null
+      ]
+        .filter(Boolean)
+        .join(" + ");
+
+      const newRepo = {
+        id,
+        title,
+        slug: uniqueSlug,
+        link: liveLink,
+        status: "saved",
+        createdAt: stamp,
+        deletedAt: null,
+        restoredAt: null,
+        assetSummary,
+        assetCount: state.pendingFiles.length
+      };
+
+      // Save heavy payload (files + code) to IndexedDB
+      await savePayloadToDB(id, {
+        code: rawCode,
+        files: [...state.pendingFiles]
+      });
+
+      // Save metadata to Saved History (No password needed!)
+      state.repos.unshift(newRepo);
+      state.lastPublishedId = id;
+      persistRepoMetadata();
+
+      // Update Instant Link Box
+      const instantBox = document.getElementById("instant-link-box");
+      const instantUrlEl = document.getElementById("instant-link-url");
+      instantUrlEl.textContent = liveLink;
+      instantBox.classList.add("active");
+
+      // Trigger Audio + AI Voice + Permanent Confirmation Dialog Box
+      audioFX.publishSuccess();
+      speakAI(`Website ${title} published successfully. Permanently locally saved with realtime current stamp.`);
+
+      const confirmBody = document.getElementById("publish-confirm-body");
+      confirmBody.innerHTML = `
+        <div style="background: rgba(0,255,157,0.1); border: 1px solid rgba(0,255,157,0.4); border-radius: 12px; padding: 12px; margin-bottom: 12px;">
+          <div style="color: var(--emerald); font-weight: 800; font-family: var(--font-mono); font-size: 0.85rem;">
+            PERMANENTLY LOCALLY SAVED WITH REALTIME CURRENT STAMP
+          </div>
+          <div style="color: #fff; font-family: var(--font-mono); font-size: 0.82rem; margin-top: 4px;">
+            🕒 ${escapeHTML(stamp)}
+          </div>
+        </div>
+        <p style="margin-bottom: 6px;"><strong>Project Title:</strong> ${escapeHTML(title)}</p>
+        <p style="margin-bottom: 6px;"><strong>Package Content:</strong> ${escapeHTML(assetSummary)}</p>
+        <p style="margin-bottom: 6px;"><strong>Instant Live Link:</strong><br/>
+          <code style="color: var(--cyan); font-size: 0.8rem; word-break: break-all;">${escapeHTML(liveLink)}</code>
+        </p>
+        <p style="font-size: 0.8rem; color: var(--text-dim); margin-top: 8px;">
+          Naka-save na rin ang link na ito sa <strong>Saved History</strong> at <strong>Playlist Notepad</strong> (gumagana kahit offline o online).
+        </p>
+      `;
+
+      document.getElementById("modal-publish-confirm").classList.add("open");
+
+      // Switch to Saved History tab automatically
+      switchTab("saved");
+
+      // Reset staging inputs
+      titleInput.value = "";
+      slugInput.value = "";
+      codeInput.value = "";
+      state.pendingFiles = [];
+      renderPendingAssets();
+    });
+
+    /* ==========================================================================
+       9. VIEW / LOAD LIVE WEBSITE ENGINE (SAVED HISTORY ONLY)
+       ========================================================================== */
+    async function openLiveWebsite(repoId) {
+      const repo = state.repos.find((r) => r.id === repoId);
+      if (!repo) return;
+
+      // Enforce lock if in Delete History
+      if (repo.status === "deleted") {
+        openLockedWarningModal(repo.id);
+        return;
+      }
+
+      audioFX.click();
+      const payload = await getPayloadFromDB(repo.id);
+      const fullHTML = buildExecutableWebsiteHTML(repo, payload);
+
+      if (state.currentViewerBlobUrl) {
+        URL.revokeObjectURL(state.currentViewerBlobUrl);
+      }
+      const blob = new Blob([fullHTML], { type: "text/html;charset=utf-8" });
+      const blobUrl = URL.createObjectURL(blob);
+      state.currentViewerBlobUrl = blobUrl;
+
+      document.getElementById("viewer-title").textContent = repo.title;
+      document.getElementById("viewer-url-display").textContent = repo.link;
+      document.getElementById("viewer-iframe").src = blobUrl;
+      document.getElementById("modal-live-viewer").classList.add("open");
+
+      speakAI(`Loading live repository ${repo.title}.`);
+    }
+
+    document.getElementById("btn-viewer-newtab").addEventListener("click", () => {
+      if (state.currentViewerBlobUrl) {
+        audioFX.click();
+        window.open(state.currentViewerBlobUrl, "_blank");
+      }
+    });
+
+    document.getElementById("btn-close-viewer").addEventListener("click", () => {
+      audioFX.click();
+      document.getElementById("modal-live-viewer").classList.remove("open");
+      document.getElementById("viewer-iframe").src = "about:blank";
+    });
+
+    /* ==========================================================================
+       10. PASSWORD SECURITY GATE (`codegeas`) FOR DELETE & RECYCLE/RETRIEVE
+       ========================================================================== */
+    function openPasswordDialog(type, repoId) {
+      const repo = state.repos.find((r) => r.id === repoId);
+      if (!repo) return;
+
+      state.currentAuthAction = { type, repoId };
+      const modal = document.getElementById("modal-password");
+      const card = document.getElementById("password-dialog-card");
+      const titleEl = document.getElementById("pwd-dialog-title");
+      const descEl = document.getElementById("pwd-dialog-desc");
+      const inputEl = document.getElementById("pwd-input");
+      const errEl = document.getElementById("pwd-error-msg");
+
+      inputEl.value = "";
+      errEl.textContent = "";
+
+      if (type === "delete") {
+        card.className = "dialog-box danger-dialog";
+        titleEl.innerHTML = `<span style="color: var(--danger);">🗑️</span> CONFIRM DELETE TO PERMANENT ARCHIVE`;
+        descEl.innerHTML = `Ililipat ang <strong>"${escapeHTML(repo.title)}"</strong> mula sa <strong>Saved History</strong> patungo sa permanenteng <strong>Delete History</strong> (hindi na mabubura roon at mala-lock ang View/Load). Ilagay ang tamang password:`;
+        speakAI("Security check. Enter password to move repository to delete history.");
+      } else {
+        card.className = "dialog-box success-dialog";
+        titleEl.innerHTML = `<span style="color: var(--emerald);">♻️</span> RECYCLE / RETRIEVE TO SAVED HISTORY`;
+        descEl.innerHTML = `Ibalik ang <strong>"${escapeHTML(repo.title)}"</strong> mula sa <strong>Delete History</strong> pabalik sa <strong>Saved History</strong> upang ma-unlock ang View/Load at live link nito. Ilagay ang tamang password:`;
+        speakAI("Security check. Enter password to retrieve repository back to saved history.");
+      }
+
+      modal.classList.add("open");
+      setTimeout(() => inputEl.focus(), 80);
+    }
+
+    function executePasswordVerification() {
+      if (!state.currentAuthAction) return;
+      const { type, repoId } = state.currentAuthAction;
+      const entered = document.getElementById("pwd-input").value.trim();
+      const errEl = document.getElementById("pwd-error-msg");
+      const repo = state.repos.find((r) => r.id === repoId);
+
+      if (!repo) return;
+
+      if (entered !== SECURITY_KEY) {
+        // WRONG PASSWORD
+        audioFX.accessDenied();
+        errEl.textContent = "❌ ACCESS DENIED: Mali ang password! Walang pagbabagong ginawa.";
+        speakAI("Access denied. Incorrect password.");
+        showToast("❌ Mali ang password! Hindi pinayagan ang aksyon.", "var(--danger)");
+        return;
+      }
+
+      // CORRECT PASSWORD (`codegeas`)
+      audioFX.accessGranted();
+      const stamp = getRealtimeStamp();
+
+      if (type === "delete") {
+        repo.status = "deleted";
+        repo.deletedAt = stamp;
+        persistRepoMetadata();
+        speakAI(`Password verified. ${repo.title} moved permanently to delete history.`);
+        showToast(`🛡️ "${repo.title}" nalipat na sa Permanent Delete History!`, "var(--amber)");
+      } else if (type === "retrieve") {
+        repo.status = "saved";
+        repo.restoredAt = stamp;
+        persistRepoMetadata();
+        speakAI(`Password verified. ${repo.title} retrieved back to saved history. View load unlocked.`);
+        showToast(`♻️ "${repo.title}" naibalik na sa Saved History at unlocked na!`, "var(--emerald)");
+      }
+
+      document.getElementById("modal-password").classList.remove("open");
+      state.currentAuthAction = null;
+    }
+
+    document.getElementById("btn-pwd-submit").addEventListener("click", executePasswordVerification);
+    document.getElementById("pwd-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") executePasswordVerification();
+    });
+    document.getElementById("btn-pwd-cancel").addEventListener("click", () => {
+      audioFX.click();
+      document.getElementById("modal-password").classList.remove("open");
+      state.currentAuthAction = null;
+    });
+
+    /* ==========================================================================
+       11. LOCKED VIEW/LOAD WARNING MODAL (FOR DELETE HISTORY ITEMS)
+       ========================================================================== */
+    function openLockedWarningModal(repoId) {
+      state.lockedTargetId = repoId;
+      audioFX.accessDenied();
+      speakAI("View load is locked. Retrieve this item to saved history with your password first.");
+      document.getElementById("modal-locked-warning").classList.add("open");
+    }
+
+    document.getElementById("btn-locked-retrieve-now").addEventListener("click", () => {
+      document.getElementById("modal-locked-warning").classList.remove("open");
+      if (state.lockedTargetId) {
+        openPasswordDialog("retrieve", state.lockedTargetId);
+      }
+    });
+
+    document.getElementById("btn-close-locked-modal").addEventListener("click", () => {
+      audioFX.click();
+      document.getElementById("modal-locked-warning").classList.remove("open");
+    });
+
+    /* ==========================================================================
+       12. RENDER DUAL HISTORIES & MASTER PLAYLIST NOTEPAD
+       ========================================================================== */
+    function renderRepositories() {
+      const savedListEl = document.getElementById("saved-history-list");
+      const deletedListEl = document.getElementById("deleted-history-list");
+      const q = state.searchQuery.toLowerCase().trim();
+
+      const savedRepos = state.repos.filter(
+        (r) =>
+          r.status === "saved" &&
+          (!q ||
+            r.title.toLowerCase().includes(q) ||
+            r.link.toLowerCase().includes(q) ||
+            r.createdAt.toLowerCase().includes(q))
+      );
+
+      const deletedRepos = state.repos.filter(
+        (r) =>
+          r.status === "deleted" &&
+          (!q ||
+            r.title.toLowerCase().includes(q) ||
+            r.link.toLowerCase().includes(q) ||
+            (r.deletedAt && r.deletedAt.toLowerCase().includes(q)))
+      );
+
+      document.getElementById("count-saved").textContent = state.repos.filter((r) => r.status === "saved").length;
+      document.getElementById("count-deleted").textContent = state.repos.filter((r) => r.status === "deleted").length;
+      document.getElementById("count-total-links").textContent = state.repos.length;
+
+      // Render Saved History
+      if (savedRepos.length === 0) {
+        savedListEl.innerHTML = `<div class="empty-state">Wala pang naka-publish sa Saved History. Mag-publish sa kaliwa para magkaroon agad ng live link!</div>`;
+      } else {
+        savedListEl.innerHTML = savedRepos
+          .map(
+            (repo) => `
+          <article class="repo-card">
+            <div class="repo-top">
+              <div>
+                <div class="repo-title">🌐 ${escapeHTML(repo.title)}</div>
+                <div class="repo-stamp">
+                  🕒 Published: ${escapeHTML(repo.createdAt)}
+                  ${repo.restoredAt ? ` • ♻️ Retrieved: ${escapeHTML(repo.restoredAt)}` : ""}
+                </div>
+              </div>
+              <span class="badge-tag" style="color: var(--emerald); border-color: rgba(0,255,157,0.4);">
+                LIVE • ${escapeHTML(repo.assetSummary)}
+              </span>
+            </div>
+
+            <div class="repo-link-bar">
+              <span>${escapeHTML(repo.link)}</span>
+              <button type="button" class="cyber-btn" style="padding: 4px 10px; font-size: 0.74rem;" onclick="copyTextToClipboard('${escapeHTML(repo.link)}')">
+                📋 Copy
+              </button>
+            </div>
+
+            <div class="repo-actions">
+              <button type="button" class="cyber-btn cyber-btn-success" onclick="openLiveWebsite('${repo.id}')">
+                👁️ View / Load Live Site
+              </button>
+              <button type="button" class="cyber-btn cyber-btn-danger" onclick="openPasswordDialog('delete', '${repo.id}')">
+                🗑️ Delete (Password)
+              </button>
+            </div>
+          </article>
+        `
+          )
+          .join("");
+      }
+
+      // Render Delete History (Permanent Archive, Locked View/Load, Password Retrieve)
+      if (deletedRepos.length === 0) {
+        deletedListEl.innerHTML = `<div class="empty-state">Walang laman ang Permanent Delete History. Kapag nag-delete ka gamit ang tamang password, dito ito mapupunta nang permanente.</div>`;
+      } else {
+        deletedListEl.innerHTML = deletedRepos
+          .map(
+            (repo) => `
+          <article class="repo-card deleted-card">
+            <div class="repo-top">
+              <div>
+                <div class="repo-title" style="color: #ffb3c6;">🛡️ ${escapeHTML(repo.title)}</div>
+                <div class="repo-stamp">
+                  🕒 Published: ${escapeHTML(repo.createdAt)}<br/>
+                  🗑️ Archived to Delete History: ${escapeHTML(repo.deletedAt || "Permanent")}
+                </div>
+              </div>
+              <span class="badge-tag" style="color: #ff6b8e; border-color: rgba(255,42,95,0.5); background: rgba(255,42,95,0.14);">
+                PERMANENT ARCHIVE
+              </span>
+            </div>
+
+            <div class="repo-link-bar" style="border-color: rgba(255,42,95,0.35); color: #ff8fa8;">
+              <span>${escapeHTML(repo.link)}</span>
+              <button type="button" class="cyber-btn" style="padding: 4px 10px; font-size: 0.74rem;" onclick="copyTextToClipboard('${escapeHTML(repo.link)}')">
+                📋 Copy
+              </button>
+            </div>
+
+            <div class="repo-actions">
+              <button type="button" class="cyber-btn cyber-btn-locked" onclick="openLockedWarningModal('${repo.id}')">
+                🔒 View / Load (LOCKED)
+              </button>
+              <button type="button" class="cyber-btn cyber-btn-amber" onclick="openPasswordDialog('retrieve', '${repo.id}')">
+                ♻️ Recycle / Retrieve (Password)
+              </button>
+            </div>
+          </article>
+        `
+          )
+          .join("");
+      }
+    }
+
+    function updatePlaylistNotepad() {
+      const notepadEl = document.getElementById("playlist-notepad-text");
+      const savedRepos = state.repos.filter((r) => r.status === "saved");
+      const deletedRepos = state.repos.filter((r) => r.status === "deleted");
+
+      const lines = [
+        "======================================================================",
+        "  VR-NEXUS // MASTER PLAYLIST NOTEPAD (ALL SEPARATED REPOSITORY LINKS)",
+        `  UPDATED: ${getRealtimeStamp()}`,
+        `  TOTAL LINKS: ${state.repos.length} (SAVED: ${savedRepos.length} | DELETE ARCHIVE: ${deletedRepos.length})`,
+        "======================================================================",
+        "",
+        "--- [1] SAVED HISTORY LINKS (ACTIVE & LIVE VIEWABLE) ---"
+      ];
+
+      if (savedRepos.length === 0) {
+        lines.push("(No active links in Saved History yet)");
+      } else {
+        savedRepos.forEach((r, i) => {
+          lines.push(`${i + 1}. ${r.title}`);
+          lines.push(`   LINK  : ${r.link}`);
+          lines.push(`   STAMP : ${r.createdAt}`);
+          lines.push("----------------------------------------------------------------------");
+        });
+      }
+
+      lines.push("");
+      lines.push("--- [2] DELETE HISTORY LINKS (PERMANENT ARCHIVE / LOCKED) ---");
+
+      if (deletedRepos.length === 0) {
+        lines.push("(No archived links in Delete History)");
+      } else {
+        deletedRepos.forEach((r, i) => {
+          lines.push(`${i + 1}. ${r.title} [LOCKED - RETRIEVE TO VIEW]`);
+          lines.push(`   LINK    : ${r.link}`);
+          lines.push(`   DELETED : ${r.deletedAt || r.createdAt}`);
+          lines.push("----------------------------------------------------------------------");
+        });
+      }
+
+      lines.push("");
+      lines.push("--- [3] CLEAN SEPARATED URLS ONLY (QUICK PLAYLIST) ---");
+      if (state.repos.length === 0) {
+        lines.push("(Empty)");
+      } else {
+        state.repos.forEach((r) => lines.push(r.link));
+      }
+
+      notepadEl.value = lines.join("\n");
+    }
+
+    /* ==========================================================================
+       13. TABS, SEARCH, NOTEPAD EXPORT & HUD TOGGLE EVENT BINDINGS
+       ========================================================================== */
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".tab-pane").forEach((pane) => {
+        pane.classList.toggle("active", pane.id === "pane-" + tabName);
+      });
+      document.getElementById("search-bar-wrap").style.display = tabName === "notepad" ? "none" : "block";
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        audioFX.click();
+        switchTab(btn.dataset.tab);
+      });
+    });
+
+    document.getElementById("repo-search").addEventListener("input", (e) => {
+      state.searchQuery = e.target.value;
+      renderRepositories();
+    });
+
+    document.getElementById("btn-copy-notepad").addEventListener("click", () => {
+      const text = document.getElementById("playlist-notepad-text").value;
+      copyTextToClipboard(text, "All separated links copied from Playlist Notepad!");
+    });
+
+    document.getElementById("btn-download-notepad").addEventListener("click", () => {
+      audioFX.click();
+      const text = document.getElementById("playlist-notepad-text").value;
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `VR-NEXUS-Playlist-Links-${Date.now()}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("⬇️ Playlist Notepad (.txt) downloaded!", "var(--emerald)");
+    });
+
+    // Instant Link Box buttons
+    document.getElementById("btn-instant-open").addEventListener("click", () => {
+      if (state.lastPublishedId) openLiveWebsite(state.lastPublishedId);
+    });
+    document.getElementById("btn-instant-copy").addEventListener("click", () => {
+      const url = document.getElementById("instant-link-url").textContent;
+      if (url) copyTextToClipboard(url);
+    });
+
+    // Publish Confirmation Modal buttons
+    document.getElementById("btn-confirm-preview").addEventListener("click", () => {
+      document.getElementById("modal-publish-confirm").classList.remove("open");
+      if (state.lastPublishedId) openLiveWebsite(state.lastPublishedId);
+    });
+    document.getElementById("btn-close-publish-modal").addEventListener("click", () => {
+      audioFX.click();
+      document.getElementById("modal-publish-confirm").classList.remove("open");
+    });
+
+    // Top HUD Control Toggles
+    document.getElementById("btn-toggle-vr").addEventListener("click", function () {
+      state.vrHud = !state.vrHud;
+      document.body.classList.toggle("vr-hud-active", state.vrHud);
+      this.classList.toggle("active-toggle", state.vrHud);
+      this.textContent = state.vrHud ? "🥽 VR HUD: ON" : "🥽 VR HUD: OFF";
+      audioFX.click();
+    });
+
+    document.getElementById("btn-toggle-voice").addEventListener("click", function () {
+      state.aiVoice = !state.aiVoice;
+      this.classList.toggle("active-toggle", state.aiVoice);
+      this.textContent = state.aiVoice ? "🗣️ AI VOICE: ON" : "🗣️ AI VOICE: OFF";
+      audioFX.click();
+      if (state.aiVoice) speakAI("AI Voice system online.");
+    });
+
+    document.getElementById("btn-toggle-sfx").addEventListener("click", function () {
+      state.sfx = !state.sfx;
+      this.classList.toggle("active-toggle", state.sfx);
+      this.textContent = state.sfx ? "🔊 SFX: ON" : "🔇 SFX: OFF";
+      if (state.sfx) audioFX.click();
+    });
+
+    document.getElementById("btn-toggle-music").addEventListener("click", function () {
+      state.music = !state.music;
+      this.classList.toggle("active-toggle", state.music);
+      this.textContent = state.music ? "🎵 CYBER MUSIC: ON" : "🎵 CYBER MUSIC: OFF";
+      audioFX.click();
+      audioFX.toggleMusic(state.music);
+    });
+
+    /* ==========================================================================
+       14. INTERACTIVE 3D VR SPATIAL STARFIELD & PERSPECTIVE GRID ENGINE (CANVAS)
+       ========================================================================== */
+    function initInteractiveVRCanvas() {
+      const canvas = document.getElementById("vr-canvas");
+      const ctx = canvas.getContext("2d");
+      let width = (canvas.width = window.innerWidth);
+      let height = (canvas.height = window.innerHeight);
+
+      let mouseX = 0;
+      let mouseY = 0;
+      let targetRotX = 0;
+      let targetRotY = 0;
+
+      window.addEventListener("resize", () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        mouseX = (e.clientX / width - 0.5) * 2;
+        mouseY = (e.clientY / height - 0.5) * 2;
+      });
+
+      window.addEventListener("touchmove", (e) => {
+        if (e.touches && e.touches[0]) {
+          mouseX = (e.touches[0].clientX / width - 0.5) * 2;
+          mouseY = (e.touches[0].clientY / height - 0.5) * 2;
+        }
+      }, { passive: true });
+
+      const nodes = Array.from({ length: 95 }, () => ({
+        x: (Math.random() - 0.5) * 1600,
+        y: (Math.random() - 0.5) * 1000,
+        z: Math.random() * 1400 + 100,
+        color: ["#00f0ff", "#ff00aa", "#8b5cf6", "#00ff9d"][Math.floor(Math.random() * 4)],
+        size: Math.random() * 2.4 + 1
+      }));
+
+      let gridOffset = 0;
+
+      function renderVRFrame() {
+        ctx.fillStyle = "rgba(4, 6, 14, 0.34)";
+        ctx.fillRect(0, 0, width, height);
+
+        targetRotX += (mouseX * 90 - targetRotX) * 0.04;
+        targetRotY += (mouseY * 60 - targetRotY) * 0.04;
+
+        const cx = width / 2 + targetRotX;
+        const cy = height / 2 + targetRotY;
+
+        // Draw 3D VR Horizon Cyber-Grid
+        if (state.vrHud) {
+          ctx.save();
+          ctx.strokeStyle = "rgba(0, 240, 255, 0.13)";
+          ctx.lineWidth = 1;
+          const horizonY = cy + height * 0.16;
+
+          for (let i = -10; i <= 10; i++) {
+            ctx.beginPath();
+            ctx.moveTo(cx + i * 35, horizonY);
+            ctx.lineTo(cx + i * 240, height);
+            ctx.stroke();
+          }
+
+          gridOffset = (gridOffset + 1.2) % 40;
+          for (let y = horizonY; y < height; y += 36) {
+            const py = y + gridOffset * ((y - horizonY) / (height - horizonY));
+            ctx.beginPath();
+            ctx.moveTo(0, py);
+            ctx.lineTo(width, py);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Draw 3D Orbiting Data Nodes
+        nodes.forEach((n) => {
+          n.z -= state.vrHud ? 3.2 : 1.4;
+          if (n.z <= 20) {
+            n.z = 1450;
+            n.x = (Math.random() - 0.5) * 1600;
+            n.y = (Math.random() - 0.5) * 1000;
+          }
+
+          const scale = 380 / n.z;
+          const sx = cx + n.x * scale;
+          const sy = cy + n.y * scale;
+          const r = Math.max(0.8, n.size * scale);
+
+          if (sx >= 0 && sx <= width && sy >= 0 && sy <= height) {
+            ctx.beginPath();
+            ctx.fillStyle = n.color;
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = n.color;
+            ctx.arc(sx, sy, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+        });
+
+        requestAnimationFrame(renderVRFrame);
+      }
+
+      renderVRFrame();
+    }
+
+    /* ==========================================================================
+       15. BOOTSTRAP APPLICATION ON WINDOW LOAD
+       ========================================================================== */
+    window.addEventListener("load", () => {
+      document.body.classList.add("vr-hud-active");
+      updateClockAndNetwork();
+      loadRepoMetadata();
+      renderRepositories();
+      updatePlaylistNotepad();
+      initInteractiveVRCanvas();
+    });
+  </script>
+</body>
+</html>
